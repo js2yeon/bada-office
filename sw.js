@@ -1,5 +1,5 @@
 /* 바다 비서실 · 5분봉 검색기 service worker — 앱 셸만 캐시하고, 새 내용은 항상 네트워크에서 먼저 받아요. */
-var CACHE = 'bada-office-v2';
+var CACHE = 'bada-office-v3';
 var SHELL = [
   './', './index.html', './office.html',
   './manifest.json', './office-manifest.json',
