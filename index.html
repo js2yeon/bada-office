@@ -138,16 +138,19 @@ main{padding-top:9px;display:flex;flex-direction:column;gap:10px;}
 .badge.vol.mild{background:rgba(247,166,0,.1);border-color:rgba(247,166,0,.3);color:#ffc352;}
 .q{margin-left:auto;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;font-weight:600;}
 .chart{margin:10px -2px 8px;}
-.legend{display:flex;align-items:center;gap:9px;margin:0 2px 4px;font-size:9px;font-weight:800;letter-spacing:-.1px;color:#78838f;}
+.legend{display:flex;align-items:center;flex-wrap:wrap;column-gap:7px;row-gap:3px;margin:0 2px 4px;font-size:8.5px;font-weight:800;letter-spacing:-.1px;color:#78838f;}
 .legend span{display:inline-flex;align-items:center;gap:3px;}
 .legend i{display:inline-block;width:9px;height:2px;border-radius:1px;background:#78838f;flex:none;}
 .legend .l5 i{background:#ff5c77;}
 .legend .l15 i{background:#4da6ff;}
 .legend .l20 i{background:#f0b90b;}
 .legend .lres i{height:0;border-top:2px dashed #dfe7ef;border-radius:0;}
+.legend .ltk i{background:#22d3ee;}
+.legend .lkj i{background:#f472b6;}
+.legend .lcloud i{height:6px;background:linear-gradient(180deg,rgba(14,203,129,.85) 0 50%,rgba(246,70,93,.85) 50% 100%);}
 .cbox{position:relative;height:124px;}
 .cbox svg{display:block;width:100%;height:100%;}
-.cbox svg line,.cbox svg rect,.cbox svg polyline{vector-effect:non-scaling-stroke;}
+.cbox svg line,.cbox svg rect,.cbox svg polyline,.cbox svg polygon{vector-effect:non-scaling-stroke;}
 .reslbl{
   position:absolute;right:0;transform:translateY(-50%);
   font-size:9px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.2px;line-height:1.3;
@@ -260,6 +263,7 @@ footer{margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft);}
         <li><b>거래량 배수</b> : 마지막 완성봉 거래량 ÷ 직전 20봉 평균</li>
         <li><b>MA5/MA15/MA20</b> : 5분봉 종가 기준(진행 중 봉은 현재가로 계산)</li>
         <li><b>차트</b> : 최근 40개 5분봉 캔들(시·고·저·종) + MA5(빨강)/MA15(파랑)/MA20(노랑) + 4시간 고점 저항 점선 + 하단 5분봉 거래량 막대</li>
+        <li><b>일목균형표</b> : 전환선 9(시안) · 기준선 26(핑크) · 선행스팬 A/B 구름대(26봉 앞, 양운 초록 / 음운 빨강) — 후행스펜 제외</li>
       </ul>
     </details>
     <p class="disc">
@@ -279,11 +283,15 @@ var API_TICKERS = 'https://api.gateio.ws/api/v4/futures/usdt/tickers';
 var API_CANDLES = 'https://api.gateio.ws/api/v4/futures/usdt/candlesticks';
 var MIN_QUOTE = 5000000;   // 24h 거래대금 $5M
 var MAX_COINS = 45;        // 스캔 종목 수
-var CANDLE_LIMIT = 55;     // 5분봉 55개 (4.5시간 이상)
+var CANDLE_LIMIT = 120;    // 5분봉 120개(10시간) — 구름대는 선행스팬 B(52봉)+26봉 지연이라 표시 구간 전체에 그리려면 118봉 이상 필요
 var RES_BARS = 48;         // 저항 = 직전 48봉(4시간) 고점
 var NEAR_MIN = 0.97;       // 돌파 직전 하한 (저항의 97%)
 var VOL_MULT = 1.5;        // 돌파 거래량 배수
 var CANDLE_POINTS = 40;    // 차트에 그릴 5분봉 수
+var ICHI_TENKAN = 9;       // 일목균형표 전환선 기간
+var ICHI_KIJUN = 26;       // 기준선 기간
+var ICHI_SPANB = 52;       // 선행스팬 B 기간 (선행스팬 A/B는 26봉 앞으로, 후행스펜은 그리지 않음)
+var ICHI_SHIFT = 26;
 
 function toNum(v){
   if (v === null || v === undefined || v === '') return NaN;
@@ -381,6 +389,69 @@ function smaSeries(values, period){
   return out;
 }
 
+/* ---- 일목균형표 (후행스펜 제외: 전환선 9 · 기준선 26 · 선행스팬 A/B) ---- */
+function midRange(bars, from, to){
+  var mx = -Infinity, mn = Infinity;
+  for (var i = from; i <= to; i++) {
+    var b = bars[i];
+    if (!b) continue;
+    if (b.h > mx) mx = b.h;
+    if (b.l < mn) mn = b.l;
+  }
+  if (!isFinite(mx) || !isFinite(mn)) return null;
+  return (mx + mn) / 2;
+}
+
+// 봉 배열(고가·저가)로 각 봉 위치에 그릴 값을 계산합니다.
+// 선행스팬 A/B는 26봉 앞으로 밀어서 저장하고, 범위를 벗어나는 값은 버립니다(미래 구간 미표시).
+function ichimokuSeries(bars){
+  var n = Array.isArray(bars) ? bars.length : 0;
+  var tenkan = new Array(n), kijun = new Array(n);
+  var cloudA = new Array(n), cloudB = new Array(n);
+  var i;
+  for (i = 0; i < n; i++) {
+    tenkan[i] = (i >= ICHI_TENKAN - 1) ? midRange(bars, i - ICHI_TENKAN + 1, i) : null;
+    kijun[i] = (i >= ICHI_KIJUN - 1) ? midRange(bars, i - ICHI_KIJUN + 1, i) : null;
+    var spanB = (i >= ICHI_SPANB - 1) ? midRange(bars, i - ICHI_SPANB + 1, i) : null;
+    var spanA = (tenkan[i] !== null && kijun[i] !== null) ? (tenkan[i] + kijun[i]) / 2 : null;
+    if (i + ICHI_SHIFT < n) {
+      if (spanA !== null) cloudA[i + ICHI_SHIFT] = spanA;
+      if (spanB !== null) cloudB[i + ICHI_SHIFT] = spanB;
+    }
+  }
+  for (i = 0; i < n; i++) {
+    if (cloudA[i] === undefined) cloudA[i] = null;
+    if (cloudB[i] === undefined) cloudB[i] = null;
+  }
+  return { tenkan: tenkan, kijun: kijun, cloudA: cloudA, cloudB: cloudB };
+}
+
+// 구름대: 선행스팬 A와 B 사이 영역. A≥B면 양운(초록), A<B면 음운(빨강)으로 같은 색 구간끼리 한 덩어리로 그립니다.
+function cloudPolygons(A, B, n, X, Y){
+  function ok(k){
+    return A[k] !== null && A[k] !== undefined && B[k] !== null && B[k] !== undefined &&
+      isFinite(A[k]) && isFinite(B[k]);
+  }
+  var out = '';
+  var i = 0;
+  while (i < n - 1) {
+    if (!ok(i) || !ok(i + 1)) { i++; continue; }
+    var up = (A[i] >= B[i]);
+    var j = i;
+    while (j + 1 < n && ok(j + 1) && ((A[j + 1] >= B[j + 1]) === up)) j++;
+    if (j > i) {
+      var fa = [], fb = [], k;
+      for (k = i; k <= j; k++) fa.push(X(k).toFixed(1) + ',' + Y(A[k]).toFixed(1));
+      for (k = j; k >= i; k--) fb.push(X(k).toFixed(1) + ',' + Y(B[k]).toFixed(1));
+      out += '<polygon points="' + fa.concat(fb).join(' ') + '"' +
+        ' fill="' + (up ? 'rgba(14,203,129,.16)' : 'rgba(246,70,93,.16)') + '"' +
+        ' stroke="' + (up ? 'rgba(14,203,129,.42)' : 'rgba(246,70,93,.42)') + '" stroke-width="0.7"/>';
+    }
+    i = (j > i) ? j : i + 1;
+  }
+  return out;
+}
+
 function computeModel(tk, rows, nowSec){
   if (!tk || !Array.isArray(rows) || rows.length < 22) return null;
   var arr = [];
@@ -474,6 +545,22 @@ function computeModel(tk, rows, nowSec){
   var cma15 = ma15s.slice(-nBar);
   var cma20 = ma20s.slice(-nBar);
 
+  // ---- 일목균형표: 표시 구간보다 넓은 전체 봉으로 계산해 선행스팬 26봉 지연을 확보 ----
+  var fullBars = [];
+  for (var fb = 0; fb < done.length; fb++) fullBars.push({ h: done[fb].h, l: done[fb].l });
+  if (cds.length) {
+    var lastCd = cds[cds.length - 1];
+    fullBars.push({ h: lastCd.h, l: lastCd.l });
+  }
+  var ichiFull = ichimokuSeries(fullBars);
+  var ichiFrom = Math.max(0, fullBars.length - nBar);
+  var ichiWin = {
+    tenkan: ichiFull.tenkan.slice(ichiFrom, ichiFrom + nBar),
+    kijun: ichiFull.kijun.slice(ichiFrom, ichiFrom + nBar),
+    cloudA: ichiFull.cloudA.slice(ichiFrom, ichiFrom + nBar),
+    cloudB: ichiFull.cloudB.slice(ichiFrom, ichiFrom + nBar)
+  };
+
   return {
     contract: tk.contract,
     symbol: tk.symbol,
@@ -496,7 +583,11 @@ function computeModel(tk, rows, nowSec){
       ma5: cma5,
       ma15: cma15,
       ma20: cma20,
-      res: res
+      res: res,
+      tenkan: ichiWin.tenkan,
+      kijun: ichiWin.kijun,
+      cloudA: ichiWin.cloudA,
+      cloudB: ichiWin.cloudB
     }
   };
 }
@@ -577,6 +668,13 @@ function buildChartSVG(m, uid){
     if (!Array.isArray(mArr)) continue;
     for (i = 0; i < mArr.length; i++) ext(mArr[i]);
   }
+  // 일목 전환선·기준선도 범위에 포함
+  var ichiKeys = ['tenkan', 'kijun'];
+  for (j = 0; j < ichiKeys.length; j++) {
+    var iArr = ch[ichiKeys[j]];
+    if (!Array.isArray(iArr)) continue;
+    for (i = 0; i < iArr.length; i++) ext(iArr[i]);
+  }
   if (!(hi > lo)) { hi = (hi || 1) * 1.002; lo = (lo || 1) * 0.998; }
 
   var res = ch.res;
@@ -585,6 +683,23 @@ function buildChartSVG(m, uid){
     if (res < lo) lo = res;
     if (res > hi) hi = res;
   }
+  // 구름대가 너무 멀리 있으면 캔들이 뭉개지므로 범위 확장은 한 폭까지만 (넘는 부분은 클리핑)
+  var cA = ch.cloudA, cB = ch.cloudB;
+  if (Array.isArray(cA) && Array.isArray(cB)) {
+    var cLo = Infinity, cHi = -Infinity;
+    for (i = 0; i < n; i++) {
+      if (cA[i] === null || cA[i] === undefined || !isFinite(cA[i])) continue;
+      if (cB[i] === null || cB[i] === undefined || !isFinite(cB[i])) continue;
+      if (cA[i] < cLo) cLo = cA[i];
+      if (cB[i] < cLo) cLo = cB[i];
+      if (cA[i] > cHi) cHi = cA[i];
+      if (cB[i] > cHi) cHi = cB[i];
+    }
+    var lim = span0 * 1.05;
+    if (isFinite(cLo) && cLo < lo && cLo >= lo - lim) lo = cLo;
+    if (isFinite(cHi) && cHi > hi && cHi <= hi + lim) hi = cHi;
+  }
+
   var padV = (hi - lo) * 0.07;
   lo -= padV;
   hi += padV;
@@ -601,6 +716,16 @@ function buildChartSVG(m, uid){
   for (var g = 0; g <= 3; g++) {
     var gy = (priceTop + (priceH * g) / 3).toFixed(1);
     svg += '<line x1="0" y1="' + gy + '" x2="' + plotW + '" y2="' + gy + '" stroke="#1a2129" stroke-width="1"/>';
+  }
+
+  // 일목균형표 구름대 (양운 초록 / 음운 빨강) — 가격 영역 안에서만 보이게 클리핑
+  if (Array.isArray(cA) && Array.isArray(cB)) {
+    var cloudSvg = cloudPolygons(cA, cB, n, X, Y);
+    if (cloudSvg) {
+      var clipId = 'ck' + (uid || 'x');
+      svg += '<defs><clipPath id="' + clipId + '"><rect x="0" y="' + priceTop + '" width="' + plotW + '" height="' + priceH + '"/></clipPath></defs>';
+      svg += '<g clip-path="url(#' + clipId + ')">' + cloudSvg + '</g>';
+    }
   }
 
   // 거래량 막대 (하단 22%)
@@ -655,6 +780,24 @@ function buildChartSVG(m, uid){
     svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + maLines[j].color + '" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>';
   }
 
+  // 일목균형표 전환선(시안) · 기준선(핑크) — 후행스펜은 그리지 않음
+  var ichiLines = [
+    { key: 'tenkan', color: '#22d3ee' },
+    { key: 'kijun', color: '#f472b6' }
+  ];
+  for (j = 0; j < ichiLines.length; j++) {
+    var iv = ch[ichiLines[j].key];
+    if (!Array.isArray(iv)) continue;
+    var ipts = [];
+    for (i = 0; i < iv.length; i++) {
+      var ivv = iv[i];
+      if (ivv === null || ivv === undefined || !isFinite(ivv)) continue;
+      ipts.push(X(i).toFixed(1) + ',' + Y(ivv).toFixed(1));
+    }
+    if (ipts.length < 2) continue;
+    svg += '<polyline points="' + ipts.join(' ') + '" fill="none" stroke="' + ichiLines[j].color + '" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>';
+  }
+
   // 직전 4시간 고점 저항선 (흰 점선) + 우측 가격 라벨
   if (isFinite(res) && res > 0) {
     var yResRaw = Y(res);
@@ -681,6 +824,9 @@ function chartHTML(m, uid){
   h += '<span class="l15"><i></i>MA15</span>';
   h += '<span class="l20"><i></i>MA20</span>';
   h += '<span class="lres"><i></i>4h저항</span>';
+  h += '<span class="ltk"><i></i>전환</span>';
+  h += '<span class="lkj"><i></i>기준</span>';
+  h += '<span class="lcloud"><i></i>구름</span>';
   h += '</div>';
   h += '<div class="cbox">' + c.svg;
   if (c.label) {
