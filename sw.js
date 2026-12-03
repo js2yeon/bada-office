@@ -1,7 +1,8 @@
-/* 바다 오피스 · 코인선물 조건검색기 service worker
+/* 바다 오피스 service worker — scope: /bada-office/
    앱 셸만 캐시하고, 새 내용은 항상 네트워크에서 먼저 받아요.
-   v9: 검색기 아이콘을 몽글몽글 파스텔 3D 클레이(화이트 배경)로 교체 — 캐시 버전을 올려 홈 화면 앱도 새 버전을 받게 합니다. */
-var CACHE = 'bada-office-v9';
+   v10: 검색기를 /bada-office/scanner/ 로 분리(scanner.html·index.html은 리다이렉트).
+        검색기 앱은 이 서비스워커와 분리된 scanner/sw.js(scope: /bada-office/scanner/, 캐시 bada-scanner-v1)를 씁니다. */
+var CACHE = 'bada-office-v10';
 var SHELL = [
   './', './index.html', './scanner.html', './scanner-engine.js', './office.html',
   './manifest.json', './office-manifest.json', './scanner-manifest.json',
