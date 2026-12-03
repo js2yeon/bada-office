@@ -1,7 +1,7 @@
 /* 바다 오피스 · 코인선물 조건검색기 service worker
    앱 셸만 캐시하고, 새 내용은 항상 네트워크에서 먼저 받아요.
-   v8: 검색기 전용 아이콘(리퀴드 글래스 캔들스틱) + scanner-manifest.json 적용 — 캐시 버전을 올려 홈 화면 앱도 새 버전을 받게 합니다. */
-var CACHE = 'bada-office-v8';
+   v9: 검색기 아이콘을 몽글몽글 파스텔 3D 클레이(화이트 배경)로 교체 — 캐시 버전을 올려 홈 화면 앱도 새 버전을 받게 합니다. */
+var CACHE = 'bada-office-v9';
 var SHELL = [
   './', './index.html', './scanner.html', './scanner-engine.js', './office.html',
   './manifest.json', './office-manifest.json', './scanner-manifest.json',
