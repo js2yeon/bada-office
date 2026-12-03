@@ -1260,8 +1260,10 @@
       var pd = MA_PERIODS[m], key = "ma" + pd;
       if (!ser[key]) ser[key] = sliceRnd(sma(closes, pd), start);
     }
+    var tenkan = rollingMid(highs, lows, 9), kijun = rollingMid(highs, lows, 26);
+    if (!ser.tenkan) ser.tenkan = sliceRnd(tenkan, start);
+    if (!ser.kijun) ser.kijun = sliceRnd(kijun, start);
     if (!ser.spanA || !ser.spanB) {
-      var tenkan = rollingMid(highs, lows, 9), kijun = rollingMid(highs, lows, 26);
       var spanARaw = new Array(n), spanBRaw = rollingMid(highs, lows, 52);
       for (var k = 0; k < n; k++) {
         spanARaw[k] = (tenkan[k] !== null && kijun[k] !== null) ? (tenkan[k] + kijun[k]) / 2.0 : null;

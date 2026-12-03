@@ -265,7 +265,7 @@
   .live-dot{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--dim);white-space:nowrap}
   .live-dot i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint);display:block}
 
-  .chart-box{position:relative;width:100%;height:340px;border-radius:16px;background:rgba(6,10,20,.42);border:1px solid rgba(255,255,255,.07);overflow:hidden}
+  .chart-box{position:relative;width:100%;height:318px;border-radius:16px;background:rgba(6,10,20,.42);border:1px solid rgba(255,255,255,.07);overflow:hidden}
   .chart-box canvas{display:block;width:100%;height:100%}
   .chart-tip{
     position:absolute;top:8px;left:8px;pointer-events:none;padding:7px 9px;border-radius:10px;
@@ -518,101 +518,101 @@
   }
 
   var MA_LINE_SPECS = [
-    {k:"ma480", c:"#a855f7", w:1.1},
-    {k:"ma220", c:"#ffffff", w:1.2},
-    {k:"ma120", c:"#ff2e93", w:1.2},
-    {k:"ma60", c:"#22c55e", w:1.3},
-    {k:"ma20", c:"#facc15", w:1.4},
-    {k:"ma15", c:"#3b82f6", w:1.3},
-    {k:"ma5", c:"#ef4444", w:1.4}
+    {k:"ma480", c:"#a855f7", w:1.2},
+    {k:"ma220", c:"#ffffff", w:1.3},
+    {k:"ma120", c:"#ff2e93", w:1.3},
+    {k:"ma60", c:"#22c55e", w:1.5},
+    {k:"ma20", c:"#facc15", w:1.7},
+    {k:"ma15", c:"#3b82f6", w:1.5},
+    {k:"ma5", c:"#ef4444", w:1.7}
   ];
 
-  /* 모든 전략 차트 공통: 7이평을 먼저(아래에) 깔고, 전략 핵심선을 그 위에 얹는다. */
   var LINE_SPECS = {
-    "ichimoku_bb": MA_LINE_SPECS.concat([
+    "ichimoku_bb":[
       {k:"bb40_low", c:"rgba(34,211,238,.22)", w:1, dash:[3,3]},
       {k:"bb40_up", c:"#22d3ee", w:1.9, dash:[6,4]},
       {k:"bb20_up", c:"#5fe0d6", w:1.3},
       {k:"kijun", c:"#9aa5b4", w:1.4},
       {k:"tenkan", c:"#b46eff", w:1.6}
-    ]),
-    "bb_env": MA_LINE_SPECS.concat([
+    ],
+    "bb_env":[
       {k:"env22_mid", c:"rgba(157,192,255,.40)", w:1, dash:[3,3]},
       {k:"env13_mid", c:"rgba(127,227,208,.40)", w:1, dash:[3,3]},
       {k:"bb55_up", c:"#b78bff", w:1.3},
       {k:"bb45_up", c:"#f5c46a", w:1.5},
       {k:"env13_up", c:"#5fe0d6", w:1.4},
       {k:"env22_up", c:"#9dc0ff", w:1.4}
-    ]),
-    "ma_long": MA_LINE_SPECS,
-    "ma_short": MA_LINE_SPECS,
-    "gongguri": MA_LINE_SPECS.concat([
+    ],
+    "ma_long":MA_LINE_SPECS,
+    "ma_short":MA_LINE_SPECS,
+    "gongguri":[
       {k:"mae", c:"#e879f9", w:1.4},
       {k:"btm", c:"#a78bfa", w:1.2, dash:[5,4]},
       {k:"top", c:"#f5c46a", w:2.4}
-    ]),
-    "dante": MA_LINE_SPECS,
-    "overheat_short": MA_LINE_SPECS.concat([
+    ],
+    "dante":[],
+    "overheat_short":[
+      {k:"ma480", c:"#a855f7", w:1.2},
+      {k:"ma220", c:"#ffffff", w:1.3},
+      {k:"ma120", c:"#ff2e93", w:1.3},
+      {k:"ma60", c:"#22c55e", w:1.5},
+      {k:"ma20", c:"#facc15", w:1.7},
+      {k:"ma15", c:"#3b82f6", w:1.5},
+      {k:"ma5", c:"#ef4444", w:1.7},
       {k:"bb_low", c:"rgba(120,160,200,.45)", w:1, dash:[3,3]},
       {k:"bb_mid", c:"#96a2be", w:1.2},
       {k:"bb_up", c:"#ffcc66", w:1.9, dash:[6,4]}
-    ])
+    ]
   };
 
-  var MA_LEGEND = '' +
+  var MA_ITEMS = '' +
     '<span><i style="background:#ef4444"></i>MA5</span>' +
     '<span><i style="background:#3b82f6"></i>MA15</span>' +
     '<span><i style="background:#facc15"></i>MA20</span>' +
     '<span><i style="background:#22c55e"></i>MA60</span>' +
     '<span><i style="background:#ff2e93"></i>MA120</span>' +
     '<span><i style="background:#ffffff"></i>MA220</span>' +
-    '<span><i style="background:#a855f7"></i>MA480</span>' +
-    '<span><i class="cloud"></i>구름대</span>' +
-    '<span><i class="dot"></i>단테세력선(파란점선)</span>' +
+    '<span><i style="background:#a855f7"></i>MA480</span>';
+  var TENKAN_ITEM = '<span><i style="background:#b46eff"></i>전환선</span>';
+  var KIJUN_ITEM = '<span><i style="background:#9aa5b4"></i>기준선</span>';
+  var CLOUD_ITEM = '<span><i class="cloud"></i>구름대</span>';
+  var DANTE_ITEM = '<span><i class="dot"></i>단테세력선(파란점선)</span>';
+  var PLAN_ITEMS = '' +
     '<span><i style="background:#ffffff"></i>진입</span>' +
     '<span><i style="background:#ff4d6d"></i>손절</span>' +
     '<span><i style="background:#4ade80"></i>1·2차 목표</span>';
+  var MA_LEGEND = MA_ITEMS + TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + DANTE_ITEM + PLAN_ITEMS;
 
-  var R1_LEGEND_TAIL = '' +
-    '<span><i style="background:#ef4444"></i>MA5</span>' +
-    '<span><i style="background:#3b82f6"></i>MA15</span>' +
-    '<span><i style="background:#facc15"></i>MA20</span>' +
-    '<span><i style="background:#22c55e"></i>MA60</span>' +
-    '<span><i style="background:#ff2e93"></i>MA120</span>' +
-    '<span><i style="background:#ffffff"></i>MA220</span>' +
-    '<span><i style="background:#a855f7"></i>MA480</span>' +
-    '<span><i class="cloud"></i>구름대</span>' +
-    '<span><i class="dot"></i>단테세력선(파란점선)</span>' +
-    '<span><i style="background:#ffffff"></i>진입</span>' +
-    '<span><i style="background:#ff4d6d"></i>손절 +3×ATR</span>';
-
-  /* 1~7번 모든 차트가 같은 기본 지표(7이평·구름대·단테)를 함께 보여준다. */
   var LEGEND_HTML = {
     "ichimoku_bb":'' +
       '<span><i style="background:#22d3ee"></i>BB40 상한</span>' +
       '<span><i style="background:#5fe0d6"></i>BB20 상한</span>' +
-      '<span><i style="background:#b46eff"></i>전환선</span>' +
-      '<span><i style="background:#9aa5b4"></i>기준선</span>' + MA_LEGEND,
+      TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + MA_ITEMS + DANTE_ITEM,
     "bb_env":'' +
       '<span><i style="background:#f5c46a"></i>BB45 상한</span>' +
       '<span><i style="background:#b78bff"></i>BB55 상한</span>' +
       '<span><i style="background:#5fe0d6"></i>Env13 상한</span>' +
-      '<span><i style="background:#9dc0ff"></i>Env22 상한</span>' + MA_LEGEND,
+      '<span><i style="background:#9dc0ff"></i>Env22 상한</span>' +
+      TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + MA_ITEMS + DANTE_ITEM,
     "ma_long":MA_LEGEND,
     "ma_short":MA_LEGEND,
     "gongguri":'' +
       '<span><i style="background:#f5c46a"></i>직각선 TOP</span>' +
       '<span><i style="background:#a78bfa"></i>박스 하단 BTM</span>' +
-      '<span><i style="background:#e879f9"></i>매매선 26</span>' + MA_LEGEND,
+      '<span><i style="background:#e879f9"></i>매매선 26(기준선)</span>' +
+      TENKAN_ITEM + CLOUD_ITEM + MA_ITEMS + DANTE_ITEM + PLAN_ITEMS,
     "dante":'' +
-      '<span><i class="dot"></i>25봉 미래 투영</span>' + MA_LEGEND,
+      '<span><i class="dot"></i>단테세력선(파란점선) 25봉 투영</span>' +
+      TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + MA_ITEMS + PLAN_ITEMS,
     "overheat_short":'' +
       '<span><i style="background:#ffcc66"></i>BB(20,2) 상한</span>' +
       '<span><i style="background:#96a2be"></i>BB 중심</span>' +
-      '<span><i style="background:rgba(120,160,200,.45)"></i>BB 하한</span>' + R1_LEGEND_TAIL
+      '<span><i style="background:rgba(120,160,200,.45)"></i>BB 하한</span>' +
+      MA_ITEMS + TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + DANTE_ITEM +
+      '<span><i style="background:#ff4d6d"></i>손절 +3×ATR</span>'
   };
 
-  var DANTE_FOOT = '차트의 파란 원형 점 = 단테세력선(파란점선, EMA20 + 2σ, 25봉 오른쪽 이동) — 마지막 봉 오른쪽 25봉까지 미래 구간에도 점이 이어집니다.';
+  var DANTE_FOOT = '차트의 파란 원형 점 = 단테세력선(파란점선, EMA20 + 2σ, 25봉 오른쪽 이동) — 마지막 봉 오른쪽 25봉까지 미래 구간에도 점이 이어집니다. 7개 이평선·일목 구름대·전환/기준선은 모든 전략 차트에 함께 깔립니다.';
 
   var FOOT_HTML = {
     "ichimoku_bb":'' +
@@ -1682,10 +1682,11 @@
       if(pl.entry != null) planLines.push({v: pl.entry, c: "rgba(255,255,255,.72)", w: 1.1, dash: null, t: "진입 " + fmtPrice(pl.entry), col: "#ffffff"});
     }
     var vals = [];
-    /* 1~7번 모두 7이평·구름·단테를 같이 그리므로, 현재가에서 ±12% 밖으로 벗어난 보조선은
-       y축 범위에서 빼서 캔들이 찌그러지지 않게 한다(선은 차트 영역 밖으로 잘라 그린다). */
+    /* 과열숏(R1)은 7이평·구름까지 그리므로, 현재가에서 ±12% 밖으로 벗어난 보조선은
+       축 범위에서 빼서 캔들이 찌그러지지 않게 한다(선은 축 밖으로 잘라 그린다). */
+    var r1 = (d.strategy === "overheat_short");
     var pxRef = d.price;
-    function nearPx(v){ return !(pxRef > 0) || Math.abs(v / pxRef - 1) <= 0.12; }
+    function nearPx(v){ return !r1 || (pxRef > 0 && Math.abs(v / pxRef - 1) <= 0.12); }
     for(i = 0; i < n; i++){
       vals.push(s.h[i], s.l[i]);
       if(s.spanA && s.spanA[i] != null && nearPx(s.spanA[i])) vals.push(s.spanA[i]);
@@ -1695,9 +1696,30 @@
         if(larr && larr[i] != null && nearPx(larr[i])) vals.push(larr[i]);
       }
     }
+    /* 공통 배경선도 y축 범위에 넣되, 현재가 ±12% 밖은 빼서 캔들이 찌그러지지 않게 한다 */
+    var ownMa = isMaStrategy(d.strategy) || r1;
+    if(!ownMa){
+      for(k = 0; k < MA_LINE_SPECS.length; k++){
+        var bma = s[MA_LINE_SPECS[k].k];
+        if(!bma) continue;
+        for(i = 0; i < n; i++){
+          if(bma[i] != null && (!(pxRef > 0) || Math.abs(bma[i] / pxRef - 1) <= 0.12)) vals.push(bma[i]);
+        }
+      }
+    }
+    if(d.strategy !== "ichimoku_bb"){
+      var bgIchi = [s.tenkan, s.kijun];
+      for(k = 0; k < bgIchi.length; k++){
+        var ba = bgIchi[k];
+        if(!ba) continue;
+        for(i = 0; i < n; i++){
+          if(ba[i] != null && (!(pxRef > 0) || Math.abs(ba[i] / pxRef - 1) <= 0.12)) vals.push(ba[i]);
+        }
+      }
+    }
     var danteArr = d.dante || [];
     for(i = 0; i < danteArr.length; i++){
-      if(danteArr[i] != null && nearPx(danteArr[i])) vals.push(danteArr[i]);
+      if(danteArr[i] != null) vals.push(danteArr[i]);
     }
     for(k = 0; k < planLines.length; k++) vals.push(planLines[k].v);
     var min = Math.min.apply(null, vals);
@@ -1727,13 +1749,11 @@
       ctx.fillText(fmtPrice(pv), g.pad.l + g.pw + 6, yy);
     }
 
-    /* cloud — 모든 전략에서 옅게 깔아 캔들·핵심선이 묻히지 않게 한다 */
+    /* cloud */
     if(s.spanA && s.spanB){
-    var cloudA = [0.13, 0.11];
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(g.pad.l, g.pad.t, g.pw, g.ph);
-    ctx.clip();
+    /* 과열숏(R1)은 캔들·BB·이평선이 묻히지 않게 구름을 더 옅게 깐다 */
+    var busy = (d.strategy === "overheat_short") || isMa || (d.strategy === "dante");
+    var cloudA = busy ? [0.12, 0.10] : [0.20, 0.17];
     for(i = 0; i < n - 1; i++){
       var a1 = s.spanA[i], b1 = s.spanB[i], a2 = s.spanA[i + 1], b2 = s.spanB[i + 1];
       if(a1 == null || b1 == null || a2 == null || b2 == null) continue;
@@ -1751,7 +1771,6 @@
       line(s.spanA, "rgba(127,227,208,.34)", 1);
       line(s.spanB, "rgba(255,110,130,.30)", 1);
     }
-    ctx.restore();
     }
 
     /* candles */
@@ -1793,8 +1812,29 @@
       ctx.restore();
     }
 
+    /* 공통 배경 — 7이평과 일목 전환·기준선을 모든 전략 차트에 옅게 깐다.
+       (이평 롱·숏·과열숏은 자기 굵은 이평선을, BB40은 자기 전환·기준선을 이미 그린다) */
+    var ownMa2 = isMaStrategy(d.strategy) || r1;
     ctx.save();
-    /* 축 밖으로 나간 이평·구름·핵심선이 헤더·가격축을 침범하지 않게 항상 차트 영역만 그린다 */
+    ctx.beginPath();
+    ctx.rect(g.pad.l, g.pad.t, g.pw, g.ph);
+    ctx.clip();
+    if(!ownMa2){
+      ctx.globalAlpha = 0.5;
+      for(k = 0; k < MA_LINE_SPECS.length; k++){
+        var bgm = MA_LINE_SPECS[k];
+        if(s[bgm.k]) line(s[bgm.k], bgm.c, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if(d.strategy !== "ichimoku_bb"){
+      if(d.strategy !== "gongguri" && s.kijun) line(s.kijun, "#9aa5b4", 1.05);
+      if(s.tenkan) line(s.tenkan, "#b46eff", 1.05);
+    }
+    ctx.restore();
+
+    /* 전략 핵심선 — 축 밖으로 나간 값은 차트 영역 밖으로 칠하지 않게 자른다 */
+    ctx.save();
     ctx.beginPath();
     ctx.rect(g.pad.l, g.pad.t, g.pw, g.ph);
     ctx.clip();
