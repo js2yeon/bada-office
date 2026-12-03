@@ -13,7 +13,7 @@
     gongguri: 100.0, dante: 100.0, overheat_short: 100.0 };
   var MAX_UNIVERSE = 60;
   var MAX_METRIC_FETCH = 30;
-  var WORKERS = 10;
+  var WORKERS = 8;
 
   var I_TOL = { "5m": 0.010, "15m": 0.010, "30m": 0.020, "4h": 0.020, "1d": 0.020 };
   var ENV_AUTO = { "5m": 1.0, "15m": 1.2, "30m": 1.5, "4h": 2.0, "1d": 2.5 };
@@ -917,16 +917,16 @@
       return fetch(url, { signal: ctrl ? ctrl.signal : undefined, headers: { "Accept": "application/json" } })
         .then(function (r) {
           if (r.ok) return r.json();
-          if ((r.status === 429 || r.status >= 500) && attempt === 0) {
+          if ((r.status === 429 || r.status >= 500) && attempt < 2) {
             attempt += 1;
-            return new Promise(function (res) { setTimeout(res, 300); }).then(once);
+            return new Promise(function (res) { setTimeout(res, 500 * attempt); }).then(once);
           }
           return null;
         })
         .catch(function () {
-          if (attempt === 0) {
+          if (attempt < 2) {
             attempt += 1;
-            return new Promise(function (res) { setTimeout(res, 200); }).then(once);
+            return new Promise(function (res) { setTimeout(res, 500 * attempt); }).then(once);
           }
           return null;
         })
@@ -988,11 +988,28 @@
     });
   }
 
+  /* 캔들 캐시 — 같은 종목·봉 주기를 여러 전략이 잇달아 볼 때 거래소 호출을 줄인다.
+     더 많이 받아 둔 캔들이 있으면 잘라서 재사용하고, 45초가 지나면 새로 받는다. */
+  var CANDLE_CACHE = {};
+  var CANDLE_TTL_MS = 45000;
+  function pruneCandles(now) {
+    Object.keys(CANDLE_CACHE).forEach(function (k) {
+      if (now - CANDLE_CACHE[k].at > 180000) delete CANDLE_CACHE[k];
+    });
+  }
   function fetchCandles(contract, interval, limit) {
     limit = limit || 130;
+    var key = contract + "|" + interval;
+    var now = Date.now();
+    var hit = CANDLE_CACHE[key];
+    if (hit && hit.limit >= limit && now - hit.at < CANDLE_TTL_MS) {
+      return Promise.resolve(limit >= hit.data.length ? hit.data : hit.data.slice(-limit));
+    }
     return getJSON("/candlesticks", { contract: contract, interval: interval, limit: limit }, 12000)
       .then(function (data) {
         if (!Array.isArray(data) || data.length < 60) return null;
+        CANDLE_CACHE[key] = { limit: limit, at: Date.now(), data: data };
+        pruneCandles(Date.now());
         return data;
       });
   }
@@ -1230,6 +1247,31 @@
   }
 
   /* -------------------------------------------------------------- api/chart */
+  /* 어떤 전략 차트든 7이평·일목 구름대가 함께 보이도록 시계열을 채운다. */
+  function augmentCommonSeries(ser, candles) {
+    if (!ser) return ser;
+    var n = candles.length, start = n - ser.c.length;
+    var closes = new Array(n), highs = new Array(n), lows = new Array(n);
+    for (var i = 0; i < n; i++) {
+      var c = candles[i] || {};
+      closes[i] = num(c.c); highs[i] = num(c.h); lows[i] = num(c.l);
+    }
+    for (var m = 0; m < MA_PERIODS.length; m++) {
+      var pd = MA_PERIODS[m], key = "ma" + pd;
+      if (!ser[key]) ser[key] = sliceRnd(sma(closes, pd), start);
+    }
+    if (!ser.spanA || !ser.spanB) {
+      var tenkan = rollingMid(highs, lows, 9), kijun = rollingMid(highs, lows, 26);
+      var spanARaw = new Array(n), spanBRaw = rollingMid(highs, lows, 52);
+      for (var k = 0; k < n; k++) {
+        spanARaw[k] = (tenkan[k] !== null && kijun[k] !== null) ? (tenkan[k] + kijun[k]) / 2.0 : null;
+      }
+      if (!ser.spanA) ser.spanA = nullSafeShift(spanARaw, start, n, 26);
+      if (!ser.spanB) ser.spanB = nullSafeShift(spanBRaw, start, n, 26);
+    }
+    return ser;
+  }
+
   function apiChart(query) {
     var q = query || {};
     var contract = String(q.contract || "").toUpperCase();
@@ -1241,8 +1283,8 @@
     if (strategy === "overheat_short") interval = "5m";
     var envMode = q.env || ENV_DEFAULT;
     if (ENV_CHOICES.indexOf(envMode) < 0) envMode = ENV_DEFAULT;
-    var limit = (strategy === "overheat_short") ? R1_CANDLES :
-      ((strategy === "ma_long" || strategy === "ma_short") ? MA_CANDLES : 200);
+    /* 모든 전략 차트에 7이평(MA480까지)을 같이 그리므로 520봉을 받는다. */
+    var limit = (strategy === "overheat_short") ? R1_CANDLES : MA_CANDLES;
 
     return fetchCandles(contract, interval, limit).then(function (candles) {
       if (!candles) return { ok: false, error: "캔들 데이터를 받지 못했습니다" };
@@ -1265,6 +1307,8 @@
           if (row.contract === contract) change = num(row.change_percentage);
         });
         var strength = strengthOf(res[1]);
+
+        augmentCommonSeries(item.series, candles);
 
         var payload = {
           ok: true, contract: contract, symbol: symbolOf(contract), interval: interval,
