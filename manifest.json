@@ -1,15 +1,15 @@
 {
-  "name": "5분봉 저항 돌파 검색기",
-  "short_name": "5분봉",
-  "description": "바이비트 5분봉 캔들·이평선·4시간 고점 저항 돌파를 스캔하는 PWA",
+  "name": "코인선물 조건검색기",
+  "short_name": "코인검색기",
+  "description": "Gate.io USDT 무기한 선물 7전략(BB40·떡상이·이평 롱·숏·공구리직각선·단테세력선·과열숏 R1) 실시간 조건검색기",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0e11",
-  "theme_color": "#0b0e11",
+  "background_color": "#070a12",
+  "theme_color": "#070a12",
   "icons": [
     {
       "src": "./icon-192.png",
