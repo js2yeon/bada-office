@@ -473,7 +473,7 @@
           <span><i style="background:#9aa5b4"></i>기준선</span>
           <span><i class="cloud"></i>구름대</span>
           <span><i style="background:#22d3ee"></i>BB40 상한</span>
-          <span><i style="background:#5fe0d6"></i>BB20 상한</span>
+          <span><i style="background:#eab308"></i>BB20 상한</span>
         </div>
         <div class="chart-summary" id="chartSummary"></div>
         <div class="plan-box" id="planBox" hidden></div>
@@ -485,7 +485,7 @@
 
 <div class="chart-backdrop" id="chartBackdrop"></div>
 
-<script src="./scanner-engine.js"></script>
+<script src="./scanner-engine.js?v=7"></script>
 <script>
 (function(){
   "use strict";
@@ -501,14 +501,14 @@
     "ichimoku_bb":"구름·기준선 위에서 BB40 상한 돌파 실시간 스캔",
     "bb_env":"BB(45/55) + 엔벨로프(13/22) 4선 돌파 급등 출발 스캔",
     "ma_long":"7이평 눌림 반등 롱 플랜",
-    "ma_short":"7이평 되돌림 저항 숏 플랜",
+    "ma_short":"상승 꺾임 리테스트 숏 플랜",
     "gongguri":"직각선(15봉 박스 상단) 돌파·눌림 지지 스캔",
     "dante":"단테세력선(파란점선 · EMA20+2σ, 25봉 이동) 돌파·지지 스캔",
     "overheat_short":"1시간 과열 상위 20% + 1h 역배열 + BB 상단 숏 · 16시간 청산"
   };
   var STRENGTH_THRESHOLD = {"ichimoku_bb":110,"bb_env":100,"ma_long":110,"ma_short":110,"gongguri":100,"dante":100,"overheat_short":100};
   var STRENGTH_HINT = {"ichimoku_bb":"BB40 · 5분봉 권장","bb_env":"4선 돌파 · 5분봉 권장",
-                       "ma_long":"7이평 · 5분봉 권장","ma_short":"7이평 · 5분봉 권장",
+                       "ma_long":"7이평 · 5분봉 권장","ma_short":"상승 꺾임 리테숏 · 5분봉",
                        "gongguri":"직각선 · 5분봉 권장","dante":"단테세력선 · 5분봉 권장",
                        "overheat_short":"R1 · 5분봉 전용"};
   var ENV_AUTO = BOOT.env_auto || {"5m":1.0,"15m":1.2,"30m":1.5,"4h":2.0,"1d":2.5};
@@ -533,17 +533,17 @@
     "ichimoku_bb":[
       {k:"bb40_low", c:"rgba(34,211,238,.22)", w:1, dash:[3,3]},
       {k:"bb40_up", c:"#22d3ee", w:1.9, dash:[6,4]},
-      {k:"bb20_up", c:"#5fe0d6", w:1.3},
+      {k:"bb20_up", c:"#eab308", w:1.6, dash:[5,3]},
       {k:"kijun", c:"#9aa5b4", w:1.4},
       {k:"tenkan", c:"#b46eff", w:1.6}
     ],
     "bb_env":[
-      {k:"env22_mid", c:"rgba(157,192,255,.40)", w:1, dash:[3,3]},
-      {k:"env13_mid", c:"rgba(127,227,208,.40)", w:1, dash:[3,3]},
-      {k:"bb55_up", c:"#b78bff", w:1.3},
-      {k:"bb45_up", c:"#f5c46a", w:1.5},
-      {k:"env13_up", c:"#5fe0d6", w:1.4},
-      {k:"env22_up", c:"#9dc0ff", w:1.4}
+      {k:"env22_mid", c:"rgba(251,113,133,.32)", w:1, dash:[3,3]},
+      {k:"env13_mid", c:"rgba(45,212,191,.32)", w:1, dash:[3,3]},
+      {k:"bb55_up", c:"#fb923c", w:1.3, dash:[6,4]},
+      {k:"bb45_up", c:"#a3e635", w:1.5, dash:[6,4]},
+      {k:"env13_up", c:"#2dd4bf", w:1.4},
+      {k:"env22_up", c:"#fb7185", w:1.4}
     ],
     "ma_long":MA_LINE_SPECS,
     "ma_short":MA_LINE_SPECS,
@@ -563,7 +563,7 @@
       {k:"ma5", c:"#ef4444", w:1.7},
       {k:"bb_low", c:"rgba(120,160,200,.45)", w:1, dash:[3,3]},
       {k:"bb_mid", c:"#96a2be", w:1.2},
-      {k:"bb_up", c:"#ffcc66", w:1.9, dash:[6,4]}
+      {k:"bb_up", c:"#eab308", w:1.9, dash:[6,4]}
     ]
   };
 
@@ -579,42 +579,44 @@
   var KIJUN_ITEM = '<span><i style="background:#9aa5b4"></i>기준선</span>';
   var CLOUD_ITEM = '<span><i class="cloud"></i>구름대</span>';
   var DANTE_ITEM = '<span><i class="dot"></i>단테세력선(파란점선)</span>';
+  var BB40_ITEM = '<span><i style="background:#22d3ee"></i>BB40 상한(청록점선)</span>';
+  var BB20_ITEM = '<span><i style="background:#eab308"></i>BB20 상한(금색점선)</span>';
   var PLAN_ITEMS = '' +
     '<span><i style="background:#ffffff"></i>진입</span>' +
     '<span><i style="background:#ff4d6d"></i>손절</span>' +
     '<span><i style="background:#4ade80"></i>1·2차 목표</span>';
-  var MA_LEGEND = MA_ITEMS + TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + DANTE_ITEM + PLAN_ITEMS;
+  var MA_LEGEND = BB40_ITEM + BB20_ITEM + MA_ITEMS + TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + DANTE_ITEM + PLAN_ITEMS;
 
   var LEGEND_HTML = {
     "ichimoku_bb":'' +
       '<span><i style="background:#22d3ee"></i>BB40 상한</span>' +
-      '<span><i style="background:#5fe0d6"></i>BB20 상한</span>' +
+      '<span><i style="background:#eab308"></i>BB20 상한(금색점선)</span>' +
       TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + MA_ITEMS + DANTE_ITEM,
     "bb_env":'' +
-      '<span><i style="background:#f5c46a"></i>BB45 상한</span>' +
-      '<span><i style="background:#b78bff"></i>BB55 상한</span>' +
-      '<span><i style="background:#5fe0d6"></i>Env13 상한</span>' +
-      '<span><i style="background:#9dc0ff"></i>Env22 상한</span>' +
-      TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + MA_ITEMS + DANTE_ITEM,
+      '<span><i style="background:#a3e635"></i>BB45 상한(라임점선)</span>' +
+      '<span><i style="background:#fb923c"></i>BB55 상한(주황점선)</span>' +
+      '<span><i style="background:#2dd4bf"></i>Env13 상한(민트실선)</span>' +
+      '<span><i style="background:#fb7185"></i>Env22 상한(살구실선)</span>' +
+      BB40_ITEM + BB20_ITEM + TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + MA_ITEMS + DANTE_ITEM,
     "ma_long":MA_LEGEND,
     "ma_short":MA_LEGEND,
     "gongguri":'' +
       '<span><i style="background:#f5c46a"></i>직각선 TOP</span>' +
       '<span><i style="background:#a78bfa"></i>박스 하단 BTM</span>' +
       '<span><i style="background:#e879f9"></i>매매선 26(기준선)</span>' +
-      TENKAN_ITEM + CLOUD_ITEM + MA_ITEMS + DANTE_ITEM + PLAN_ITEMS,
+      BB40_ITEM + BB20_ITEM + TENKAN_ITEM + CLOUD_ITEM + MA_ITEMS + DANTE_ITEM + PLAN_ITEMS,
     "dante":'' +
       '<span><i class="dot"></i>단테세력선(파란점선) 25봉 투영</span>' +
-      TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + MA_ITEMS + PLAN_ITEMS,
+      BB40_ITEM + BB20_ITEM + TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + MA_ITEMS + PLAN_ITEMS,
     "overheat_short":'' +
-      '<span><i style="background:#ffcc66"></i>BB(20,2) 상한</span>' +
+      '<span><i style="background:#eab308"></i>BB(20,2) 상한(금색점선)</span>' +
       '<span><i style="background:#96a2be"></i>BB 중심</span>' +
       '<span><i style="background:rgba(120,160,200,.45)"></i>BB 하한</span>' +
-      MA_ITEMS + TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + DANTE_ITEM +
+      BB40_ITEM + MA_ITEMS + TENKAN_ITEM + KIJUN_ITEM + CLOUD_ITEM + DANTE_ITEM +
       '<span><i style="background:#ff4d6d"></i>손절 +3×ATR</span>'
   };
 
-  var DANTE_FOOT = '차트의 파란 원형 점 = 단테세력선(파란점선, EMA20 + 2σ, 25봉 오른쪽 이동) — 마지막 봉 오른쪽 25봉까지 미래 구간에도 점이 이어집니다. 7개 이평선·일목 구름대·전환/기준선은 모든 전략 차트에 함께 깔립니다.';
+  var DANTE_FOOT = '차트의 파란 원형 점 = 단테세력선(파란점선, EMA20 + 2σ, 25봉 오른쪽 이동) — 마지막 봉 오른쪽 25봉까지 미래 구간에도 점이 이어집니다. 7개 이평선·일목 구름대·전환/기준선·BB40 상한(청록 점선)·BB20 상한(금색 점선)·중심(옅은 회색)·하한(옅은 점선)은 모든 전략 차트에 함께 깔립니다.';
 
   var FOOT_HTML = {
     "ichimoku_bb":'' +
@@ -637,9 +639,10 @@
       '추천 배율 = 손절폭 × 배율 ≤ 10% (손절폭 0.8% 10x · 1.2% 7x · 1.6% 6x · 2.0% 5x · 2.5% 4x · 3.3% 3x · 5% 2x · 그 외 1x). 신호봉 변동폭 3% 초과 급등봉은 제외. 근접 = 220·480 추세 충족 + MA20·60 2.5% 이내. 60초마다 자동 갱신.<br>' +
       DANTE_FOOT,
     "ma_short":'' +
-      '조건식 <code>종가<MA220 · 종가<MA480 and (종가≤MA60 or MA60<MA120) and (MA5<MA20 or MA5<MA15) and MA15·MA20·MA60 ±0.8% 되돌림 and 음봉·긴 윗꼬리</code><br>' +
-      '진입 = 현재 종가 · 손절 = 위 가까운 MA20·MA60 × 1.003(지지선 기준 0.5~2.5%를 0.8~2.0%로 조정한 뒤 <b>2배</b>로 확대) · 1차 목표 1:1.5 · 2차 목표 1:2.5<br>' +
-      '추천 배율 = 손절폭 × 배율 ≤ 10% (손절폭 0.8% 10x · 1.2% 7x · 1.6% 6x · 2.0% 5x · 2.5% 4x · 3.3% 3x · 5% 2x · 그 외 1x). 이평 숏은 백테스트에서 급등봉 필터가 역효과라 필터를 걸지 않습니다. 근접 = 220·480 추세 충족 + MA20·60 2.5% 이내. 60초마다 자동 갱신.<br>' +
+      '조건식 <code>종가&lt;MA120&lt;MA220&lt;MA480 and 최근 96봉 종가&gt;MA20&gt;MA60 and 종가 MA20 아래 이탈 and 꺾임 48봉 이내 and MA60 리테스트(고가 −0.7%~+0.35%, 종가 아래) and 음봉·긴 윗꼬리</code><br>' +
+      '상승 꺾임 리테스트 숏 = 장기 역배열에서 단기 반등이 MA20 아래로 꺾인 뒤, 깨진 MA60까지 되돌린 반등이 막힌 자리만 잡습니다. 꺾임 봉이 직전 8시간 고점 대비 −1% 이상이어야 하고, 리테스트는 첫~두 번째까지입니다.<br>' +
+      '진입 = 현재 종가 · 손절 = <b>max(리테스트 봉 고가, MA60) + 0.1%</b>(0.8~2.0% 보정한 뒤 <b>2배</b>) · 1차 목표 1:1.5 · 2차 목표 1:2.5 · 백테스트 기준 최대 8시간(96봉) 보유<br>' +
+      '30종목 9,009봉(31.3일) 백테스트 <b>432건 +0.568%/건</b>(전반 +0.547 · 후반 +0.594, 승률 58.6%, 26/30종목 플러스) — 바꾸기 전 규칙은 같은 기간 +0.077%/건이었습니다. 근접 = 역배열·꺾임은 맞았는데 MA60 리테스트·꺾임 확인 전. 60초마다 자동 갱신.<br>' +
       DANTE_FOOT,
     "gongguri":'' +
       '조건식 <code>TOP &gt; BTM and 최근 6봉 안 직각선 돌파 and (돌파 봉 or 직각선 +0.4% 눌림 지지) and (거래량 1.5배 or 종가 &gt; 매매선) and 직각선 위 +4% 이내</code><br>' +
@@ -699,12 +702,12 @@
     },
     "ma_short": {
       t: "4. 이평 숏",
-      tag: "7이평 되돌림",
+      tag: "상승 꺾임 리테숏",
       rows: [
-        ["진입", "종가 &lt; <b>MA220·MA480</b> + (종가 ≤ MA60 또는 MA60 &lt; MA120) + (MA5 &lt; MA20 또는 MA5 &lt; MA15) + 현재·직전 봉 <b>고가가 MA15·MA20·MA60 ±0.8%</b> 터치 + <b>음봉 또는 윗꼬리 45%↑</b>"],
-        ["확인", "<b>급등봉 3% 필터는 이 전략만 미적용</b> (백테스트에서 역효과)"],
-        ["손절", "진입가 위 가까운 <b>MA20·MA60 × 1.003</b> (0.8~2.0% 보정) <b>×2</b>"],
-        ["목표", "1차 1.5R · 2차 2.5R"],
+        ["진입", "종가 &lt; <b>MA120 &lt; MA220 &lt; MA480</b>(장기 역배열) + 최근 96봉 안 <b>종가 &gt; MA20 &gt; MA60</b>(단기 상승) 뒤 <b>종가가 MA20 아래로 꺾임</b> → 꺾임 48봉 이내에 <b>MA60 첫~두번째 리테스트</b>(고가 MA60 −0.7% ~ +0.35%, 종가는 그 아래) + <b>음봉 또는 윗꼬리 45%↑</b>"],
+        ["확인", "꺾임 봉이 직전 8시간 고점 대비 <b>−1% 이상</b> · MA20 &lt; MA60 유지 · MA480 아래 · 신호봉 변동폭 <b>3% 이하</b>"],
+        ["손절", "<b>max(리테스트 봉 고가, MA60) + 0.1%</b> (0.8~2.0% 보정) <b>×2</b>"],
+        ["목표", "1차 1.5R · 2차 2.5R · 최대 8시간(96봉) 보유"],
         ["배율", "손절폭 × 배율 ≤ 10%"]
       ]
     },
@@ -1013,8 +1016,9 @@
     }
     if(isMaStrategy(S.strategy)){
       var longSide = S.strategy === "ma_long";
-      if(c.T) out.push('<span class="badge">220·480 ' + (longSide ? "위" : "아래") + '</span>');
-      if(item.touch) out.push('<span class="badge lav">MA' + item.touch.period + ' ' + (longSide ? "눌림" : "되돌림") + ' ' + (item.touch.dist >= 0 ? "+" : "") + item.touch.dist.toFixed(2) + '%</span>');
+      if(c.T) out.push('<span class="badge">' + (longSide ? "220·480 위" : "역배열 아래") + '</span>');
+      if(item.touch) out.push('<span class="badge lav">MA' + item.touch.period + ' ' + (longSide ? "눌림" : "리테스트") + ' ' + (item.touch.dist >= 0 ? "+" : "") + item.touch.dist.toFixed(2) + '%' + (longSide ? "" : (item.touch.count ? " · " + item.touch.count + "번째" : "")) + '</span>');
+      if(!longSide && item.brk_age !== null && item.brk_age !== undefined) out.push('<span class="badge ghost">MA20 꺾임 ' + item.brk_age + '봉 전</span>');
       if(c.C) out.push('<span class="badge">' + esc(item.turn || (longSide ? "양봉" : "음봉")) + '</span>');
       if(item.vol_state === "ok") out.push('<span class="badge">거래량 1.5배</span>');
       if(!c.T) out.push('<span class="badge ghost">장기선 ' + (longSide ? "아래" : "위") + '</span>');
@@ -1160,7 +1164,7 @@
         '<div class="stat">거래대금<b>' + esc(fmtVol(item.volume)) + '</b></div>' +
         '<div class="stat">거래량<b class="' + volHot.trim() + '">' + esc(volTxt) + '</b></div>' +
         '<div class="stat">체결강도<b class="' + strengthHot.trim() + '">' + esc(strength) + '</b></div>' +
-        '<div class="stat">' + (longSide ? '지지' : '저항') + '<b>' + esc(fmtPrice(item.ma ? item.ma["20"] : null)) + '</b></div>';
+        '<div class="stat">' + (longSide ? '지지' : '리테스트') + '<b>' + esc(fmtPrice(longSide ? (item.ma ? item.ma["20"] : null) : (item.ma ? item.ma["60"] : null))) + '</b></div>';
     } else if(S.strategy === "bb_env"){
       stats = '' +
         '<div class="stat">거래대금<b>' + esc(fmtVol(item.volume)) + '</b></div>' +
@@ -1216,7 +1220,7 @@
     var parts = [];
     var hitLabel = S.strategy === "bb_env" ? "종목 4선 돌파 안착" :
       (S.strategy === "ma_long" ? "종목 이평 롱 자리" :
-      (S.strategy === "ma_short" ? "종목 이평 숏 자리" :
+      (S.strategy === "ma_short" ? "종목 이평 숏(리테숏) 자리" :
       (S.strategy === "gongguri" ? "종목 직각선 돌파" :
       (S.strategy === "dante" ? "종목 단테세력선 돌파" :
       (S.strategy === "overheat_short" ? "종목 과열숏(R1) 자리" : "종목 BB40 포착")))));
@@ -1246,9 +1250,9 @@
       } else if(S.strategy === "ma_short"){
         list.innerHTML = '' +
           '<div class="empty">' +
-            '<h3>지금은 이평 숏 자리가 없습니다</h3>' +
-            '<p>220·480 장기선 아래 추세에서 15·20·60선까지 되돌렸다가 음봉·긴 윗꼬리로 깨인 종목만 표시합니다. 추세는 맞는데 20·60선에 붙어서 꺾임을 기다리는 종목은 아래 근접 목록에 모았습니다.</p>' +
-            '<span class="formula">종가<MA220 · MA480 and 60선 저항 and MA5<MA20 and 15·20·60선 ±0.8% 되돌림 and 음봉·긴 윗꼬리</span>' +
+            '<h3>지금은 이평 숏(상승꺾임 리테숏) 자리가 없습니다</h3>' +
+            '<p>장기 역배열(종가&lt;MA120&lt;MA220&lt;MA480)에서 단기 반등이 MA20 아래로 꺾인 뒤, 깨진 MA60까지 되돌린 반등이 음봉·긴 윗꼬리로 막힌 종목만 표시합니다. 역배열·꺾임은 맞았는데 MA60 리테스트나 꺾임 확인이 남은 종목은 아래 근접 목록에 모았습니다.</p>' +
+            '<span class="formula">역배열 + 종가&gt;MA20&gt;MA60 상승 뒤 MA20 이탈 + MA60 첫·두 번째 리테스트 거부 + 음봉</span>' +
           '</div>';
       } else if(S.strategy === "gongguri"){
         list.innerHTML = '' +
@@ -1292,7 +1296,7 @@
     if(near.length){
       var nearTitle = S.strategy === "bb_env" ? "3선 돌파 또는 4선 ±1.0% 이내 · 돌파 대기" :
         (S.strategy === "ma_long" ? "220·480 위 추세 · MA20·60 눌림 대기" :
-        (S.strategy === "ma_short" ? "220·480 아래 추세 · MA20·60 되돌림 대기" :
+        (S.strategy === "ma_short" ? "역배열 · MA60 리테스트 대기" :
         (S.strategy === "gongguri" ? "직각선 1.5% 아래 · 박스 안 대기" :
         (S.strategy === "dante" ? "단테세력선 1.5% 아래 · 돌파 대기" :
         (S.strategy === "overheat_short" ? "1시간 상위 20% · 1h 역배열·BB 상단 대기" : "구름·기준선 통과 · BB40 대기")))));
@@ -1498,13 +1502,25 @@
         ["BB40 상한", d.bb40_up], ["BB20 상한", d.bb20_up]
       ];
     }
+    /* 2~7번 차트에도 BB40 상한·BB20 상한 값을 함께 보여 준다(1번 BB40은 위 rows에 이미 있음) */
+    if(d.strategy !== "ichimoku_bb" && d.series && d.series.bb40_up){
+      var b40v = null;
+      for(var bi = d.series.bb40_up.length - 1; bi >= 0; bi--){ if(d.series.bb40_up[bi] != null){ b40v = d.series.bb40_up[bi]; break; } }
+      if(b40v != null) rows.push(["BB40 상한", b40v]);
+    }
+    if(d.strategy !== "ichimoku_bb" && d.strategy !== "overheat_short" && d.series && d.series.bb20_up){
+      var b20v = null;
+      for(var bj = d.series.bb20_up.length - 1; bj >= 0; bj--){ if(d.series.bb20_up[bj] != null){ b20v = d.series.bb20_up[bj]; break; } }
+      if(b20v != null) rows.push(["BB20 상한", b20v]);
+    }
     var summary = rows.map(function(r){
       var v = (typeof r[1] === "string") ? esc(r[1]) : esc(fmtPrice(r[1]));
       return '<span>' + r[0] + ' <b>' + v + '</b></span>';
     }).join("");
     if(isMa){
       var longSide = d.side === "long";
-      if(d.touch) summary += '<span>' + (longSide ? '눌림' : '되돌림') + ' <b>MA' + d.touch.period + ' ' + (d.touch.bars_ago === 0 ? '0봉전' : '1봉전') + ' ' + (d.touch.dist >= 0 ? '+' : '') + d.touch.dist.toFixed(2) + '%</b></span>';
+      if(!longSide && d.brk_age !== null && d.brk_age !== undefined) summary += '<span>MA20 꺾임 <b>' + d.brk_age + '봉 전</b></span>';
+      if(d.touch) summary += '<span>' + (longSide ? '눌림' : '리테스트') + ' <b>MA' + d.touch.period + ' ' + (d.touch.dist >= 0 ? '+' : '') + d.touch.dist.toFixed(2) + '%' + (longSide ? ' ' + (d.touch.bars_ago === 0 ? '0봉전' : '1봉전') : (d.touch.count ? ' · ' + d.touch.count + '번째' : '')) + '</b></span>';
       summary += '<span>캔들 <b>' + esc(d.turn || (longSide ? '양봉' : '음봉')) + '</b></span>';
       if(d.strength !== null && d.strength !== undefined) summary += '<span>체결강도 <b>' + esc(d.strength.toFixed(1) + '%') + '</b></span>';
     } else if(d.strategy === "gongguri"){
@@ -1579,12 +1595,19 @@
     var defs;
     if(isMa){
       var ls = d.side === "long";
-      defs = [
-        ["220·480", "장기선 " + (ls ? "위" : "아래"), c.T],
-        ["60·120", "중기 " + (ls ? "지지" : "저항"), c.M],
-        ["5·20", "단기 " + (ls ? "정배열" : "역배열"), c.A],
-        [d.touch ? "MA" + d.touch.period : "눌림", "±0.8% " + (ls ? "터치" : "되돌림"), c.P],
-        ["캔들", d.turn || (ls ? "양봉" : "음봉"), c.C],
+      defs = ls ? [
+        ["220·480", "장기선 위", c.T],
+        ["60·120", "중기 지지", c.M],
+        ["5·20", "단기 정배열", c.A],
+        [d.touch ? "MA" + d.touch.period : "눌림", "±0.8% 터치", c.P],
+        ["캔들", d.turn || "양봉", c.C],
+        ["V", "거래량 1.5배", volPass]
+      ] : [
+        ["120·220·480", "장기 역배열", c.T],
+        ["꺾임", "MA20 이탈", c.M],
+        ["A", "꺾임 −1% 이상", c.A],
+        [d.touch ? "MA" + d.touch.period : "MA60", "리테스트", c.P],
+        ["캔들", d.turn || "음봉", c.C],
         ["V", "거래량 1.5배", volPass]
       ];
     } else if(d.strategy === "gongguri"){
@@ -1719,6 +1742,23 @@
         }
       }
     }
+    /* BB40 상한(청록 점선)도 공통 배경 — 1번 BB40은 이미 핵심선으로 범위에 들어간다 */
+    if(d.strategy !== "ichimoku_bb" && s.bb40_up){
+      for(i = 0; i < n; i++){
+        if(s.bb40_up[i] != null && nearPx(s.bb40_up[i])) vals.push(s.bb40_up[i]);
+      }
+    }
+    /* BB(20,2) 상한·중심·하한도 공통 배경 — 6번 과열숏은 자기 BB를 핵심선으로 그린다 */
+    if(d.strategy !== "overheat_short"){
+      var bgBb20 = [s.bb20_up, s.bb20_mid, s.bb20_low];
+      for(k = 0; k < bgBb20.length; k++){
+        var bbArr = bgBb20[k];
+        if(!bbArr) continue;
+        for(i = 0; i < n; i++){
+          if(bbArr[i] != null && nearPx(bbArr[i])) vals.push(bbArr[i]);
+        }
+      }
+    }
     var danteArr = d.dante || [];
     for(i = 0; i < danteArr.length; i++){
       if(danteArr[i] != null) vals.push(danteArr[i]);
@@ -1832,6 +1872,18 @@
     if(d.strategy !== "ichimoku_bb"){
       if(d.strategy !== "gongguri" && s.kijun) line(s.kijun, "#9aa5b4", 1.05);
       if(s.tenkan) line(s.tenkan, "#b46eff", 1.05);
+    }
+    /* 공통 배경 — BB40 상한 청록 점선. 1번 BB40 차트는 위 핵심선에서 진하게(1.9) 그린다. */
+    if(d.strategy !== "ichimoku_bb" && s.bb40_up){
+      line(s.bb40_up, "#22d3ee", 1.5, [6, 4]);
+    }
+    /* 공통 배경 — BB(20,2) 상한(금색 점선)·중심(옅은 회색)·하한(옅은 점선).
+       1번 BB40 차트는 상한을 핵심선에서 이미 그리므로 중심·하한만 덧그린다.
+       6번 과열숏은 자기 BB 상·중·하를 핵심선으로 이미 그린다. */
+    if(d.strategy !== "overheat_short" && s.bb20_mid){
+      if(s.bb20_low) line(s.bb20_low, "rgba(234,179,8,.32)", 1, [4, 4]);
+      line(s.bb20_mid, "rgba(176,186,204,.55)", 1);
+      if(d.strategy !== "ichimoku_bb" && s.bb20_up) line(s.bb20_up, "#eab308", 1.5, [5, 3]);
     }
     ctx.restore();
 
