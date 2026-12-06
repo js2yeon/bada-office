@@ -1,4 +1,4 @@
-/* 코인선물 조건검색기 service worker — /bada-office/scanner/ 전용
+/* 코인선물 조건검색기 service worker — /coin-scanner/ 전용
    바다 비서실(office.html) 서비스워커와는 scope가 완전히 분리되어 있어요.
    (scope: /bada-office/scanner/ · 캐시: bada-scanner-v7)
    앱 셸만 캐시하고, 새 내용은 항상 네트워크에서 먼저 받습니다. */
