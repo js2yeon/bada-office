@@ -1,8 +1,8 @@
 /* 코인선물 조건검색기 service worker — /bada-office/scanner/ 전용
    바다 비서실(office.html) 서비스워커와는 scope가 완전히 분리되어 있어요.
-   (scope: /bada-office/scanner/ · 캐시: bada-scanner-v6)
+   (scope: /bada-office/scanner/ · 캐시: bada-scanner-v7)
    앱 셸만 캐시하고, 새 내용은 항상 네트워크에서 먼저 받습니다. */
-var CACHE = 'bada-scanner-v6';
+var CACHE = 'bada-scanner-v7';
 var SHELL = [
   './', './index.html', './scanner-engine.js', './manifest.json',
   './icon-192.png', './icon-512.png', './apple-icon.png'
@@ -25,8 +25,8 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) {
-        /* 바다 비서실 캐시(bada-office-v*)는 검색기 코드가 지우지 않아요. */
-        return (k === CACHE || k.indexOf('bada-scanner-') !== 0) ? null : caches.delete(k);
+        /* 검색기 캐시(coin-scanner-*)만 정리하고 다른 앱 캐시는 건드리지 않아요. */
+        return (k === CACHE || k.indexOf('coin-scanner-') !== 0) ? null : caches.delete(k);
       }));
     }).then(function () { return self.clients.claim(); })
   );
